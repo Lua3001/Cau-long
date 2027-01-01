@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cầu Lông Pro — 10 Cấp Độ AI</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='29' cy='29' r='6' fill='%23fff5dc' stroke='%23d4b882' stroke-width='1.5'/%3E%3Cpath d='M23 26 L26 23 L14 6 L8 10 Z' fill='%23f8fbfa' stroke='%23c5d4d0' stroke-width='1.2'/%3E%3Cpath d='M24 25 L26 23 L24 20 L21 23 Z' fill='%23e04f3a'/%3E%3C/svg%3E" />
+  <meta name="description" content="Trò chơi cầu lông 2D với vật lý lực cản không khí thực tế và 10 cấp độ AI từ Tập Sự đến Huyền Thoại. Chơi ngay trên trình duyệt!" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="stage" id="stage">
+    <canvas id="gameCanvas" aria-label="Sân cầu lông"></canvas>
+
+    <!-- In-game HUD -->
+    <header class="hud menu-mode" id="hud">
+      <div class="scoreboard" aria-label="Bảng tỷ số">
+        <div class="sb-side player">
+          <span class="serve-dot active" id="servePlayer" title="Lượt giao cầu"></span>
+          <span class="sb-name">BẠN</span>
+          <span class="sb-sets hidden"><b id="setsPlayer">0</b></span>
+          <span class="sb-score" id="scorePlayer">0</span>
+        </div>
+
+        <div class="sb-center">
+          <div class="ai-badge" id="aiBadge">CẤP 1 • TẬP SỰ</div>
+          <div class="sb-meta" id="matchInfo">1 ván • 11 điểm</div>
+        </div>
+
+        <div class="sb-side ai">
+          <span class="sb-score" id="scoreAI">0</span>
+          <span class="sb-sets hidden"><b id="setsAI">0</b></span>
+          <span class="sb-name">AI</span>
+          <span class="serve-dot" id="serveAI" title="Lượt giao cầu"></span>
+        </div>
+      </div>
+
+      <div class="rally-pill" id="rallyPill" aria-live="polite">
+        <span>LOẠT CẦU</span>
+        <strong id="rallyCount">0</strong>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="icon-btn" id="btnMute" title="Tắt/bật âm thanh (M)" aria-label="Âm thanh">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnPause" title="Tạm dừng (P / Esc)" aria-label="Tạm dừng">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="5" x2="8" y2="19"/>
+            <line x1="16" y1="5" x2="16" y2="19"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnMenu" title="Về menu chính" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <line x1="4" y1="17" x2="20" y2="17"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Serve Banner -->
+    <div class="serve-banner hidden" id="serveBanner" role="status">
+      <span id="serveBannerText">Lượt bạn giao cầu — Nhấn J / Space</span>
+    </div>
+
+    <!-- Set Transition Banner -->
+    <div class="set-banner hidden" id="setBanner" role="status">
+      <h2 id="setBannerTitle">THẮNG VÁN 1!</h2>
+      <p id="setBannerSub">Chuẩn bị bước vào Ván 2...</p>
+    </div>
+
+    <!-- Minimal Bottom Controls Strip during play (desktop) -->
+    <div class="ingame-hints" aria-hidden="true">
+      <span><kbd>A</kbd><kbd>D</kbd> Di chuyển</span>
+      <span><kbd>W</kbd> Nhảy</span>
+      <span><kbd>J</kbd> / <kbd>Space</kbd> Phông</span>
+      <span><kbd>K</kbd> Bỏ nhỏ</span>
+      <span><kbd>L</kbd> Đập cầu</span>
+    </div>
+
+    <!-- Touch controls (shown automatically on touch/narrow viewports) -->
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-left">
+        <button type="button" class="t-btn t-move" id="touchLeft" aria-label="Sang trái">◀</button>
+        <button type="button" class="t-btn t-move" id="touchRight" aria-label="Sang phải">▶</button>
+      </div>
+      <div class="touch-right">
+        <button type="button" class="t-btn t-jump" id="touchJump" aria-label="Nhảy">⤒</button>
+        <button type="button" class="t-btn t-drop" id="touchDrop" aria-label="Bỏ nhỏ">Bỏ nhỏ</button>
+        <button type="button" class="t-btn t-clear" id="touchClear" aria-label="Phông cầu">Phông</button>
+        <button type="button" class="t-btn t-smash" id="touchSmash" aria-label="Đập cầu">Đập</button>
+      </div>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <section class="overlay" id="menuOverlay" aria-label="Menu chính">
+      <div class="menu-panel">
+        <div class="menu-head">
+          <div class="brand">
+            <svg class="brand-icon" viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="29" cy="29" r="6" fill="#fff5dc" stroke="#d4b882" stroke-width="1.5"/>
+              <path d="M23 26 L26 23 L14 6 L8 10 Z" fill="#f8fbfa" stroke="#c5d4d0" stroke-width="1.2"/>
+              <path d="M24 25 L26 23 L24 20 L21 23 Z" fill="#e04f3a"/>
+              <line x1="21" y1="21" x2="11" y2="8" stroke="#9eb3ad" stroke-width="1"/>
+              <line x1="23" y1="22" x2="16" y2="8" stroke="#9eb3ad" stroke-width="1"/>
+            </svg>
+            <div>
+              <h1>CẦU LÔNG PRO</h1>
+              <p class="subtitle">Chọn đối thủ AI từ Cấp 1 đến Cấp 10 và bước vào sân đấu</p>
+            </div>
+          </div>
+
+          <div class="match-options">
+            <div class="opt-block">
+              <span class="opt-label">Điểm thắng</span>
+              <div class="opt-group" id="pointsGroup">
+                <button type="button" data-val="7">7</button>
+                <button type="button" data-val="11" class="active">11</button>
+                <button type="button" data-val="15">15</button>
+                <button type="button" data-val="21">21</button>
+              </div>
+            </div>
+            <div class="opt-block">
+              <span class="opt-label">Thể thức</span>
+              <div class="opt-group" id="setsGroup">
+                <button type="button" data-val="1" class="active">1 ván</button>
+                <button type="button" data-val="3">3 ván</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-body">
+          <div class="level-grid" id="levelGrid" role="listbox" aria-label="10 cấp độ AI"></div>
+
+          <aside class="level-detail">
+            <div class="selected-card" id="selectedLevelCard"></div>
+
+            <div class="controls-box">
+              <div class="ctrl-row"><span class="ctrl-keys"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></span><span>Di chuyển sân</span></div>
+              <div class="ctrl-row"><span class="ctrl-keys"><kbd>W</kbd> / <kbd>↑</kbd></span><span>Nhảy đón cầu</span></div>
+              <div class="ctrl-row"><span class="ctrl-keys"><kbd>J</kbd> / <kbd>Space</kbd></span><span>Phông / Bung cầu</span></div>
+              <div class="ctrl-row"><span class="ctrl-keys"><kbd>K</kbd> / <kbd>Shift</kbd></span><span>Bỏ nhỏ / Gài lưới</span></div>
+              <div class="ctrl-row"><span class="ctrl-keys"><kbd>L</kbd> / <kbd>Enter</kbd></span><span>Đập cầu / Nhảy đập</span></div>
+            </div>
+
+            <button type="button" class="primary-btn" id="btnStartMatch">
+              BẮT ĐẦU TRẬN ĐẤU
+            </button>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section class="overlay hidden" id="pauseOverlay" aria-label="Tạm dừng">
+      <div class="dialog-panel">
+        <h2>TẠM DỪNG</h2>
+        <p class="dialog-sub">Sân đấu đang được giữ nguyên</p>
+        <div class="dialog-actions">
+          <button type="button" class="primary-btn" id="btnResume">Tiếp tục</button>
+          <button type="button" class="secondary-btn" id="btnRestart">Đấu lại từ đầu</button>
+          <button type="button" class="ghost-btn" id="btnPauseMenu">Chọn cấp độ khác</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Match End Overlay -->
+    <section class="overlay hidden" id="endOverlay" aria-label="Kết quả trận đấu">
+      <div class="dialog-panel end-panel">
+        <h2 class="end-title win" id="endTitle">CHIẾN THẮNG!</h2>
+        <p class="dialog-sub" id="endSubtitle">Bạn đã đánh bại AI Cấp 1</p>
+        <div class="end-score" id="endScore">11 - 6</div>
+        <div class="end-stats" id="endStats"></div>
+        <div class="dialog-actions">
+          <button type="button" class="primary-btn" id="btnNextLevel">Chơi Cấp 2 →</button>
+          <button type="button" class="secondary-btn" id="btnRematch">Tái đấu</button>
+          <button type="button" class="ghost-btn" id="btnEndMenu">Về menu chính</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/physics.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
